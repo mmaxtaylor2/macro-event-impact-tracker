@@ -1,57 +1,60 @@
 ## Macro Event Impact Tracker
 
-A Python-based analytical project that measures how major U.S. macroeconomic events transmit into financial markets. The project replicates a macro research workflow by aligning economic release dates with cross-asset market data and evaluating post-event reactions across equities, interest rates, and volatility.
+An event study of how U.S. macro releases move markets. It measures the 1-day reaction of equities, volatility, the dollar, gold and Treasury yields to every **CPI release, jobs report (NFP) and FOMC decision from January 2023 to December 2025**: 94 events in total.
 
-The goal is to demonstrate how inflation data, labor market releases, and monetary policy decisions affect market pricing and risk sentiment.
+## Results at a Glance
 
-## Problem Context
+![Event-day moves vs. normal days](charts/event_vs_normal_day.svg)
 
-Macroeconomic events are often discussed qualitatively, but isolating their market impact requires a structured event-study framework. This project was built to systematically measure how different types of U.S. macro releases affect asset prices and yields, enabling consistent comparison across events and asset classes.
+- **Jobs reports move markets the most.** On NFP days the 2-year yield moves a median **11 bps**, about **2.75x** a normal day (4 bps), and the S&P 500 moves about 2x its normal daily range
+- **CPI and FOMC days run about 1.5–1.75x normal** for stocks and the 2-year yield
+- **The dollar reacts to the Fed and jobs data (~1.8x) far more than to CPI (1.15x)**, and gold barely reacts to CPI at all (0.87x, below a normal day)
+
+![2-year yield reaction to every event](charts/ust2y_reaction_timeline.svg)
+
+- The biggest single-day market reaction was the **December 18, 2024 FOMC**: a 25 bp cut with hawkish guidance sent the S&P 500 down 2.9% and the VIX up 11.75 points
+- The largest 2-year yield moves all came from jobs reports, including **−30 bps on March 10, 2023** and **−28 bps on August 2, 2024**
 
 ## Key Questions
 
-- How do equity markets react to major U.S. macroeconomic releases?
-- Which events have the largest impact on Treasury yields?
-- How does market volatility respond across different event types?
+- Which macro releases move markets the most, relative to a normal trading day?
+- Which assets are most sensitive to each type of release?
+- How consistent are the reactions over a full rate cycle (hikes in 2023, holds, then cuts in 2024–25)?
 
 ## Data Sources
 
-- Yahoo Finance – Equity indices, FX proxies, commodities, and volatility (VIX)
-- Federal Reserve Economic Data (FRED) – U.S. Treasury yields
-- Bureau of Labor Statistics (BLS) – CPI and Non-Farm Payroll release dates
-- Federal Reserve – FOMC decision dates
-
-All data is historical, publicly available, and programmatically retrieved.
+- **Event dates:** official BLS release archives (CPI, Employment Situation) and the Federal Reserve FOMC calendar. Includes the 2025 shutdown schedule changes (no October 2025 CPI; delayed September and November releases)
+- **Prices:** Yahoo Finance via `yfinance` (S&P 500, Nasdaq, VIX, U.S. Dollar Index, GLD)
+- **Yields:** FRED public data (DGS2, DGS10), no API key required
 
 ## Methodology
 
-### Market Data Ingestion
-- Pulled daily market data across equities, rates, FX, commodities, and volatility
-- Stored clean, reproducible CSV artifacts
+1. Build the event calendar (`data/macro_events.csv`), including the FOMC decision for each meeting
+2. Pull daily closes and merge them into `data/market_data.csv` (created when you run the script)
+3. For each event, compare the close on the release day with the close on the prior trading day. Each series uses its own trading calendar; if a market was closed on the release date (e.g., Good Friday 2023), the next trading day is used
+4. Measure reactions in % (prices), points (VIX) and basis points (yields)
+5. Compare the **median absolute** event-day move with the median move on all non-event days. Medians keep single shocks from dominating the results
 
-### Event Calendar Construction
-- Built a structured macro event calendar for CPI, NFP, and FOMC events
-- Standardized event labeling and timestamps
+## Outputs
 
-### Event Study Framework
-- Aligned event dates to the nearest trading day
-- Calculated one-day post-event market reactions
-- Aggregated results by event type
+| File | What it contains |
+|---|---|
+| `outputs/event_reactions_1d.csv` | 1-day reaction of all 7 assets for each of the 94 events |
+| `outputs/summary_vs_normal_day.csv` | Median event-day move, normal-day move, and the multiple, by asset and event type |
+| `charts/` | Result charts and yield curve charts |
 
-### Visualization
-- Created summary charts illustrating average market reactions
-- Exported static figures for reproducibility and presentation
+## How to Run
 
-## Outputs and Artifacts
+```bash
+pip install -r requirements.txt
+python src/event_study.py
+```
 
-This project generates multiple static charts by design. Each figure corresponds to a specific macro event study, asset class, or yield curve scenario and is saved as a standalone artifact to support reproducibility, comparison across runs, and offline review.
+## Caveats
 
-## Key Findings
-
-- Equity markets exhibit the strongest average reactions around inflation and labor market releases
-- Treasury yields respond most significantly to Federal Reserve policy decisions
-- Market volatility increases meaningfully around CPI and FOMC events, reflecting policy and inflation uncertainty
-- Different macro events transmit through markets in distinct ways, underscoring the importance of event-specific analysis
+- Daily closes capture the whole day, not just the minutes after a release, so other news on the same day is included
+- Some event days overlapped with other shocks: March 10, 2023 (Silicon Valley Bank failure), April 4 and 10, 2025 (tariff sell-off), and June 12, 2024 (CPI and FOMC on the same day)
+- 94 events is a modest sample. Results describe 2023–2025 and may not hold in other rate regimes
 
 ## Yield Curve Analytics Engine
 

@@ -85,7 +85,7 @@ print("\nSTARTING PHASE A: FRED DATA")
 # ----------------------------------
 # Initialize FRED
 # ----------------------------------
-FRED_API_KEY = "2839b1e8d1d2a3585ee14984a24b0805"
+FRED_API_KEY = os.environ.get("FRED_API_KEY")  # set in your shell; never commit keys
 fred = Fred(api_key=FRED_API_KEY)
 
 # ----------------------------------
